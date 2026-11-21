@@ -7,7 +7,7 @@ Copies and find prefetch data hidden in alternate data streams.
 
 | | |
 |---|---|
-| **Version** | 2026.10.3 |
+| **Version** | 2026.11.0 |
 | **Download** | [.NET 10](https://download.ericzimmermanstools.com/net/PECmd.zip) (recommended) &middot; [.NET Framework 4.7.2](https://download.ericzimmermanstools.com/PECmd.zip) |
 | **All tools** | [ericzimmerman.github.io](https://ericzimmerman.github.io) or [Get-ZimmermanTools](https://download.ericzimmermanstools.com/Get-ZimmermanTools.zip), which downloads them all and keeps them current |
 | **Changes** | [ChangeLog](https://ericzimmerman.github.io/changelog/) |
@@ -113,6 +113,10 @@ The .NET 10 build runs on Linux and macOS and parses every prefetch version, inc
 |---|---|
 | `0` | Success. Damaged prefetch files are reported but are not a failure |
 | `1` | The tool failed: invalid arguments, a missing `-f` or `-d` path, output that can't be written, or files or folders it can't read, including VSC folders that can't be fully listed and folders or streams that can't be opened during `--ads`. Folders under `-d` that can't be read are reported (`Unable to read folder <path>: <reason>`) and the rest is still processed |
+
+## What's new in 2026.11
+
+- Moved to CsvHelper 34, a rewrite of the CSV library; the CSV output is byte for byte the same as 2026.10's.
 
 ## What's new in 2026.10
 
