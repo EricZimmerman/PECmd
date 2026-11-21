@@ -23,6 +23,7 @@ using Serilog.Core;
 using Serilog.Events;
 using ServiceStack;
 using ServiceStack.Text;
+using CsvHelper;
 using CsvWriter = CsvHelper.CsvWriter;
 using Version = Prefetch.Version;
 #if !NET9_0_OR_GREATER
@@ -38,8 +39,17 @@ using Path = System.IO.Path;
 
 namespace PECmd;
 
-internal class Program
+internal partial class Program
 {
+    //CsvHelper 34 options that keep CsvHelper 33's output (True/False, fields with leading or trailing spaces quoted)
+    private static readonly CsvWriterOptions CsvOptions = new()
+    {
+        //33 quoted text that starts or ends with a space (not a tab, as CsvQuoting.WhenNeededOrWhitespace does)
+        ShouldQuote = (field, fieldType, fieldIndex, recordIndex) => field.Length > 0 && (field[0] == ' ' || field[field.Length - 1] == ' '),
+        TrueValue = "True",
+        FalseValue = "False"
+    };
+
     private const string VssDir = @"C:\___vssMount";
 
     private static readonly string PreciseTimeFormat = "yyyy-MM-dd HH:mm:ss.fffffff";
@@ -767,10 +777,8 @@ internal class Program
             try
             {
                 CsvWriter csvWriter = null;
-                StreamWriter streamWriter = null;
 
                 CsvWriter csvTl = null;
-                StreamWriter streamWriterTl = null;
 
                 StreamWriter streamWriterJson = null;
 
@@ -828,17 +836,13 @@ internal class Program
 
                     try
                     {
-                        streamWriter = new StreamWriter(outFile);
-                        csvWriter = new CsvWriter(streamWriter, CultureInfo.InvariantCulture);
+                        csvWriter = CsvWriter.ToFile(outFile, CsvOptions);
 
-                        csvWriter.WriteHeader(typeof(CsvOut));
-                        csvWriter.NextRecord();
+                        csvWriter.WriteHeader<CsvOut>();
 
-                        streamWriterTl = new StreamWriter(outFileTl);
-                        csvTl = new CsvWriter(streamWriterTl, CultureInfo.InvariantCulture);
+                        csvTl = CsvWriter.ToFile(outFileTl, CsvOptions);
 
-                        csvTl.WriteHeader(typeof(CsvOutTl));
-                        csvTl.NextRecord();
+                        csvTl.WriteHeader<CsvOutTl>();
                     }
                     catch (Exception ex)
                     {
@@ -933,7 +937,6 @@ internal class Program
                                 };
 
                                 csvTl?.WriteRecord(t);
-                                csvTl?.NextRecord();
                             }
                         }
                         catch (Exception ex)
@@ -946,7 +949,6 @@ internal class Program
                         try
                         {
                             csvWriter?.WriteRecord(csvOut);
-                            csvWriter?.NextRecord();
                         }
                         catch (Exception ex)
                         {
@@ -1037,11 +1039,9 @@ internal class Program
 
 
                     //Close CSV stuff
-                    streamWriter?.Flush();
-                    streamWriter?.Close();
+                    csvWriter?.Dispose();
 
-                    streamWriterTl?.Flush();
-                    streamWriterTl?.Close();
+                    csvTl?.Dispose();
 
                     //Close XML
                     xml?.WriteEndElement();
@@ -1813,7 +1813,8 @@ internal class Program
     }
 
 
-    public sealed class CsvOutTl
+    [CsvRecord]
+    public sealed partial class CsvOutTl
     {
         public string RunTime { get; set; }
         public string ExecutableName { get; set; }
@@ -1821,7 +1822,8 @@ internal class Program
         public bool PathValidated { get; set; }
     }
 
-    public sealed class CsvOut
+    [CsvRecord]
+    public sealed partial class CsvOut
     {
         public string Note { get; set; }
         public string SourceFilename { get; set; }
